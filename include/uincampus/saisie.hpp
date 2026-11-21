@@ -1,8 +1,18 @@
 #pragma once
+
 #include <string>
-#include <string_view>
+#include <vector>
+
 namespace uin {
-std::string lireTexte(std::string_view invite);
-int lireEntier(std::string_view invite, int min, int max);
-double lireNote(std::string_view invite);
+
+struct Etudiant {
+    std::string nom;
+    std::vector<double> notes;
+};
+
+double saisirNote(const std::string& libelle);
+Etudiant saisirEtudiant();
+bool saisirOuiNon(const std::string& question);
+int saisirEntierPositif(const std::string& libelle);
+
 } // namespace uin

@@ -1,68 +1,77 @@
 #include "uincampus/saisie.hpp"
 #include "uincampus/regles.hpp"
+
 #include <iostream>
 #include <limits>
+#include <stdexcept>
 
 namespace uin {
-namespace {
-void viderLigne() { std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); }
-void afficherInvite(std::string_view invite) { std::cout << invite << " : " << std::flush; }
-} // namespace
 
-std::string lireTexte(std::string_view invite) {
-  while (true) {
-    afficherInvite(invite);
-    std::string texte;
-    std::getline(std::cin, texte);
-    if (!std::cin) {
-      std::cin.clear();
-      continue;
-    }
-    if (texte.empty()) {
-      std::cout << "Saisie vide, recommencez.\n";
-      continue;
-    }
-    return texte;
-  }
-}
-
-int lireEntier(std::string_view invite, int min, int max) {
-  while (true) {
-    afficherInvite(invite);
-    int valeur = 0;
-    std::cin >> valeur;
-    if (!std::cin) {
-      std::cin.clear();
-      viderLigne();
-      std::cout << "Saisie invalide, entrez un entier.\n";
-      continue;
-    }
-    viderLigne();
-    if (valeur < min || valeur > max) {
-      std::cout << "Valeur hors intervalle [" << min << ", " << max << "].\n";
-      continue;
-    }
-    return valeur;
-  }
-}
-
-double lireNote(std::string_view invite) {
-  while (true) {
-    afficherInvite(invite);
+double saisirNote(const std::string& libelle) {
     double note = 0.0;
-    std::cin >> note;
-    if (!std::cin) {
-      std::cin.clear();
-      viderLigne();
-      std::cout << "Saisie invalide, entrez un nombre.\n";
-      continue;
+    while (true) {
+        std::cout << libelle << " (" << noteMin << "-" << noteMax << ") : ";
+        if (!(std::cin >> note)) {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Entree invalide. Veuillez saisir un nombre.\n";
+            continue;
+        }
+        if (note < noteMin || note > noteMax) {
+            std::cout << "La note doit etre entre " << noteMin << " et " << noteMax << ".\n";
+            continue;
+        }
+        return note;
     }
-    viderLigne();
-    if (!estNoteValide(note)) {
-      std::cout << "Note hors intervalle [0, 20].\n";
-      continue;
-    }
-    return note;
-  }
 }
+
+Etudiant saisirEtudiant() {
+    Etudiant etudiant;
+    std::cout << "Nom de l'etudiant : ";
+    std::getline(std::cin, etudiant.nom);
+    if (etudiant.nom.empty()) {
+        std::getline(std::cin, etudiant.nom);
+    }
+    const int nbNotes = saisirEntierPositif("Nombre de notes");
+    if (nbNotes < 0) {
+        throw std::invalid_argument("Le nombre de notes ne peut pas etre negatif.");
+    }
+    etudiant.notes.reserve(static_cast<std::size_t>(nbNotes));
+    for (int i = 0; i < nbNotes; ++i) {
+        etudiant.notes.push_back(saisirNote("Note " + std::to_string(i + 1)));
+    }
+    return etudiant;
+}
+
+bool saisirOuiNon(const std::string& question) {
+    char reponse = '\0';
+    while (true) {
+        std::cout << question << " (o/n) : ";
+        std::cin >> reponse;
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        if (reponse == 'o' || reponse == 'O') return true;
+        if (reponse == 'n' || reponse == 'N') return false;
+        std::cout << "Reponse invalide. Veuillez saisir 'o' ou 'n'.\n";
+    }
+}
+
+int saisirEntierPositif(const std::string& libelle) {
+    int valeur = 0;
+    while (true) {
+        std::cout << libelle << " : ";
+        if (!(std::cin >> valeur)) {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Entree invalide. Veuillez saisir un nombre entier.\n";
+            continue;
+        }
+        if (valeur < 0) {
+            std::cout << "La valeur doit etre positive.\n";
+            continue;
+        }
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        return valeur;
+    }
+}
+
 } // namespace uin
