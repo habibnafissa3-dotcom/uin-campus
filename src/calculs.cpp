@@ -1,65 +1,45 @@
 #include "uincampus/calculs.hpp"
-
-#include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <numeric>
-#include <stdexcept>
 
 namespace uin {
-
-double somme(const std::vector<double>& valeurs) {
+double somme(std::span<const double> valeurs) {
     return std::accumulate(valeurs.begin(), valeurs.end(), 0.0);
 }
-
-double moyenne(const std::vector<double>& notes) {
-    if (notes.empty()) {
-        throw std::invalid_argument("Impossible de calculer la moyenne d'une liste vide.");
-    }
+double moyenne(std::span<const double> notes) {
+    assert(!notes.empty() && "moyenne : aucune note");
     return somme(notes) / static_cast<double>(notes.size());
 }
-
-double moyenne(const std::vector<double>& notes,
-               const std::vector<double>& coefficients) {
-    if (notes.empty()) {
-        throw std::invalid_argument("Impossible de calculer la moyenne d'une liste vide.");
-    }
-    if (notes.size() != coefficients.size()) {
-        throw std::invalid_argument("Le nombre de notes et de coefficients doit etre identique.");
-    }
-    double totalPondere = 0.0;
-    double totalCoefficients = 0.0;
+double moyennePonderee(std::span<const double> notes, std::span<const double> coefficients) {
+    assert(!notes.empty() && "moyenne ponderee : aucune note");
+    assert(notes.size() == coefficients.size() && "tailles differentes");
+    double total{0.0};
+    double sommeCoeff{0.0};
     for (std::size_t i = 0; i < notes.size(); ++i) {
-        totalPondere += notes[i] * coefficients[i];
-        totalCoefficients += coefficients[i];
+        total += notes[i] * coefficients[i];
+        sommeCoeff += coefficients[i];
     }
-    if (totalCoefficients == 0.0) {
-        throw std::invalid_argument("La somme des coefficients ne peut pas etre nulle.");
-    }
-    return totalPondere / totalCoefficients;
+    assert(sommeCoeff != 0 && "somme des coefficients = 0");
+    return total / sommeCoeff;
 }
-
-Statistiques calculerStatistiques(const std::vector<double>& notes) {
-    if (notes.empty()) {
-        throw std::invalid_argument("Impossible de calculer les statistiques d'une liste vide.");
-    }
-    const double moy = moyenne(notes);
-    const auto [minIt, maxIt] = std::minmax_element(notes.begin(), notes.end());
-    double variance = 0.0;
-    for (const double note : notes) {
-        const double ecart = note - moy;
-        variance += ecart * ecart;
-    }
-    return Statistiques{*minIt, *maxIt, moy, std::sqrt(variance / static_cast<double>(notes.size()))};
+Statistiques calculerStatistiques(std::span<const double> notes) {
+    assert(!notes.empty());
+    double mini{notes[0]}, maxi{notes[0]};
+    for (double n : notes) { mini = std::min(mini, n); maxi = std::max(maxi, n); }
+    double moy{moyenne(notes)};
+    double var{0.0};
+    for (double n : notes) var += (n - moy) * (n - moy);
+    var /= static_cast<double>(notes.size());
+    return {mini, maxi, moy, std::sqrt(var)};
 }
-
-int compterValidees(const std::vector<double>& notes, double seuil) {
-    return static_cast<int>(std::count_if(notes.begin(), notes.end(),
-        [seuil](double note) { return note >= seuil; }));
+int compterValides(std::span<const double> notes, double seuil) {
+    int c{0};
+    for (double n : notes) if (n >= seuil) ++c;
+    return c;
 }
-
 double arrondir(double valeur, int decimales) {
-    const double facteur = std::pow(10.0, decimales);
-    return std::round(valeur * facteur) / facteur;
+    double p{std::pow(10.0, decimales)};
+    return std::round(valeur * p) / p;
 }
-
-} // namespace uin
+}
