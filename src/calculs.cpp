@@ -1,4 +1,5 @@
 #include "uincampus/calculs.hpp"
+#include "uincampus/note.hpp"
 #include <cassert>
 #include <cmath>
 #include <numeric>
@@ -35,7 +36,7 @@ Statistiques calculerStatistiques(std::span<const double> notes) {
 }
 int compterValides(std::span<const double> notes, double seuil) {
     int c{0};
-    for (double n : notes) if (n >= seuil) ++c;
+    for (double n : notes) if (Note(n).estValidee(seuil)) ++c;
     return c;
 }
 double arrondir(double valeur, int decimales) {

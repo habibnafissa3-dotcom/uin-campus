@@ -24,3 +24,14 @@ double lireDouble(std::string_view invite, double min, double max) {
     }
 }
 }
+namespace uin {
+std::string lireTexteNonVide(const std::string& invite) {
+    while (true) {
+        std::cout << invite;
+        std::string s;
+        std::getline(std::cin, s);
+        if (!s.empty() && s.find_first_not_of(" \t\r\n") != std::string::npos) return s;
+        std::cout << "Saisie vide, reessayez.\n";
+    }
+}
+}
